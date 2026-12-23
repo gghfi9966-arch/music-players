@@ -166,3 +166,142 @@ linkButton.onclick = async () => {
     linkButton.disabled = false;
   }
 };
+// ===============================
+// ИМПОРТ YOUTUBE MUSIC
+// ===============================
+
+const ytPanel = document.createElement('section');
+
+ytPanel.style.marginTop = '20px';
+
+const ytTitle = document.createElement('h2');
+ytTitle.textContent = 'YouTube Music';
+
+const ytKey = document.createElement('input');
+ytKey.type = 'password';
+ytKey.placeholder = 'Введите API-ключ';
+ytKey.autocomplete = 'off';
+ytKey.style.width = '100%';
+
+const ytLink = document.createElement('input');
+ytLink.type = 'url';
+ytLink.placeholder = 'Ссылка на плейлист';
+ytLink.style.width = '100%';
+ytLink.style.marginTop = '10px';
+
+ytLink.value =
+  'https://music.youtube.com/playlist?list=PLulN8irurqaaOEqjMpn9Pe-YiiKey3YMx';
+
+const ytButton = document.createElement('button');
+ytButton.textContent = 'Импортировать плейлист';
+ytButton.style.width = '100%';
+ytButton.style.marginTop = '10px';
+
+const ytResults = document.createElement('div');
+ytResults.style.marginTop = '15px';
+
+ytPanel.append(
+  ytTitle,
+  ytKey,
+  ytLink,
+  ytButton,
+  ytResults
+);
+
+document.querySelector('.add').append(ytPanel);
+
+ytButton.onclick = async () => {
+
+  const key = ytKey.value.trim();
+
+  if (!key) {
+    message('Введите API-ключ');
+    return;
+  }
+
+  ytButton.disabled = true;
+  ytResults.replaceChildren();
+
+  try {
+
+    const playlistID = new URL(ytLink.value)
+      .searchParams.get('list');
+
+    if (!playlistID) {
+      throw new Error('Неверная ссылка');
+    }
+
+    let pageToken = '';
+    let songs = [];
+
+    do {
+
+      const endpoint = new URL(
+        'https://www.googleapis.com/youtube/v3/playlistItems'
+      );
+
+      endpoint.search = new URLSearchParams({
+        part: 'snippet',
+        maxResults: '50',
+        playlistId: playlistID,
+        key: key,
+        pageToken: pageToken
+      });
+
+      message('Получение списка композиций…');
+
+      const response = await fetch(endpoint, {
+        credentials: 'omit',
+        referrerPolicy: 'strict-origin-when-cross-origin'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error?.message || 'Ошибка API'
+        );
+      }
+
+      songs.push(...(data.items || []));
+
+      pageToken = data.nextPageToken || '';
+
+    } while (pageToken);
+
+    for (const song of songs) {
+
+      const item = document.createElement('article');
+      item.className = 'track';
+
+      const info = document.createElement('div');
+      info.className = 'track-info';
+
+      const name = document.createElement('strong');
+
+      name.textContent = song.snippet.title;
+
+      const artist = document.createElement('small');
+
+      artist.textContent =
+        song.snippet.videoOwnerChannelTitle
+        || 'YouTube Music';
+
+      info.append(name, artist);
+
+      item.append(info);
+
+      ytResults.append(item);
+    }
+
+    message('Получено композиций: ' + songs.length);
+
+  } catch (error) {
+
+    message('Ошибка: ' + error.message);
+
+  } finally {
+
+    ytButton.disabled = false;
+  }
+};
