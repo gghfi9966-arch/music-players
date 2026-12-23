@@ -1,4 +1,4 @@
-const CACHE = 'my-music-v2';
+const CACHE = 'my-music-v4';
 const SCOPE = self.registration.scope;
 const url = name => new URL(name, SCOPE).href;
 const INDEX = url('index.html');
