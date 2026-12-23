@@ -1,4 +1,4 @@
-const CACHE = 'my-music-v6';
+const CACHE = 'my-music-v7';
 
 const SCOPE = self.registration.scope;
 
