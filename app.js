@@ -113,3 +113,56 @@ async function start(){
 }
 $('import-button').disabled=true;$('new-playlist').disabled=true;
 start();
+const linkButton = document.createElement('button');
+linkButton.textContent = '＋ Добавить по ссылке';
+linkButton.style.width = '100%';
+linkButton.style.marginTop = '12px';
+
+document.querySelector('.add').append(linkButton);
+
+linkButton.onclick = async () => {
+  const link = prompt('Введите прямую ссылку на аудиофайл');
+  if (!link || !db) return;
+
+  try {
+    const source = new URL(link);
+    if (source.protocol !== 'https:') {
+      throw new Error('Требуется HTTPS-ссылка');
+    }
+
+    linkButton.disabled = true;
+    message('Загрузка музыки…');
+
+    const response = await fetch(source.href);
+    if (!response.ok) throw new Error('Файл недоступен');
+
+    const blob = await response.blob();
+    const name = decodeURIComponent(
+      source.pathname.split('/').pop() || 'track.mp3'
+    );
+
+    if (!blob.type.startsWith('audio/') &&
+        !(blob.type === 'application/octet-stream' &&
+        /\.(mp3|m4a|wav|aac|flac)$/i.test(name))) {
+      throw new Error('Ссылка не ведёт на аудиофайл');
+    }
+
+    await write('tracks', 'put', {
+      id: id(),
+      name: name,
+      title: name.replace(/\.[^.]+$/, ''),
+      size: blob.size,
+      blob: blob,
+      added: Date.now(),
+      favorite: false
+    });
+
+    await load();
+    message('Музыка сохранена на iPhone');
+
+  } catch (error) {
+    message('Ошибка загрузки: ' + error.message);
+  } finally {
+    linkButton.disabled = false;
+  }
+};
